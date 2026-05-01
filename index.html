@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>勤務管理 - Link Side</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      padding-bottom: 80px;
+    }
+
+    /* Header */
+    .header {
+      background: var(--primary);
+      color: white;
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+    }
+    .header h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.5px; }
+    .header p { font-size: 11px; opacity: 0.8; margin-top: 1px; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: white;
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 100;
+      box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+    }
+    .nav-btn {
+      flex: 1;
+      padding: 10px 4px 8px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--muted);
+      transition: color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn svg { width: 22px; height: 22px; }
+
+    /* Screens */
+    .screen { display: none; padding: 16px; }
+    .screen.active { display: block; }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    /* ===== CLOCK SCREEN ===== */
+    .clock-display { text-align: center; padding: 6px 0 14px; }
+    .clock-time {
+      font-size: 52px;
+      font-weight: 200;
+      letter-spacing: 3px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .clock-date { font-size: 15px; color: var(--muted); margin-top: 6px; }
+    .status-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+    .status-none { background: #f1f5f9; color: #64748b; }
+    .status-in { background: #dcfce7; color: #15803d; }
+    .status-done { background: #e0f2fe; color: #0369a1; }
+
+    .action-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+    .btn-punch {
+      padding: 20px 10px 16px;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s, opacity 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-punch:active:not(:disabled) { transform: scale(0.96); }
+    .btn-punch:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-punch-icon { font-size: 32px; line-height: 1; }
+    .btn-punch-label { font-size: 20px; font-weight: 700; letter-spacing: 2px; }
+    .btn-punch-sub { font-size: 10px; opacity: 0.7; }
+    .btn-checkin { background: #dcfce7; color: #15803d; }
+    .btn-checkout { background: #fff7ed; color: #c2410c; }
+
+    .today-summary {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .summary-item { text-align: center; }
+    .summary-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .summary-value { font-size: 22px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+    /* ===== RECORDS SCREEN ===== */
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .month-nav-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .month-title { font-size: 19px; font-weight: 700; }
+
+    .monthly-total {
+      background: linear-gradient(135deg, var(--primary) 0%, #1d4ed8 100%);
+      color: white;
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+    }
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 0;
+      font-size: 14px;
+    }
+    .total-row .lbl { opacity: 0.85; }
+    .total-row.divider { border-top: 1px solid rgba(255,255,255,0.25); margin-top: 8px; padding-top: 10px; }
+    .total-row.big { font-size: 20px; font-weight: 700; }
+
+    .records-table { width: 100%; border-collapse: collapse; }
+    .records-table th {
+      background: #f8fafc;
+      padding: 8px 5px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .records-table td {
+      padding: 11px 5px;
+      font-size: 13px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+    .records-table tr:last-child td { border-bottom: none; }
+    .td-date { font-weight: 600; text-align: left; padding-left: 14px !important; }
+    .td-working { color: #15803d; font-weight: 600; }
+
+    .btn-edit {
+      background: #f1f5f9;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .export-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .btn-export {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text);
+      font-weight: 500;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-export:active { background: var(--bg); }
+
+    /* ===== INVOICE SCREEN ===== */
+    .invoice-field {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .invoice-field label { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .invoice-field input {
+      flex: 1;
+      border: none;
+      background: none;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+    }
+
+    .preview-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 9px 0;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+    .preview-row:last-child { border-bottom: none; }
+    .preview-row.subtotal { font-weight: 600; border-top: 2px solid var(--border); margin-top: 4px; padding-top: 12px; }
+    .preview-row.grand-total { font-size: 17px; font-weight: 700; color: var(--primary); }
+
+    .btn-pdf {
+      width: 100%;
+      padding: 18px;
+      background: linear-gradient(135deg, var(--primary) 0%, #1d4ed8 100%);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-pdf:active { opacity: 0.9; }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 200;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: white;
+      border-radius: 22px 22px 0 0;
+      padding: 24px 20px 32px;
+      width: 100%;
+      max-width: 480px;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+    .form-group { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-input {
+      width: 100%;
+      padding: 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-input:focus { border-color: var(--primary); background: white; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+    .btn-modal {
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-cancel { background: var(--bg); color: var(--muted); }
+    .btn-save { background: var(--primary); color: white; }
+    .btn-delete { background: #fee2e2; color: var(--danger); grid-column: 1 / -1; margin-top: 6px; }
+
+    /* ===== EMPTY STATE ===== */
+    .empty { text-align: center; padding: 36px 20px; color: var(--muted); font-size: 14px; }
+    .empty-icon { font-size: 36px; margin-bottom: 8px; }
+
+    /* ===== SPINNER ===== */
+    .spinner-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      color: white;
+      gap: 14px;
+      font-size: 14px;
+    }
+    .spinner-overlay.open { display: flex; }
+    .spinner {
+      width: 44px; height: 44px;
+      border: 4px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- ===== パスワード画面 ===== -->
+<div id="lock-screen" style="
+  display:flex; position:fixed; inset:0; z-index:9999;
+  background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 100%);
+  align-items:center; justify-content:center; flex-direction:column;
+  font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans',sans-serif;
+">
+  <div style="color:white; text-align:center; margin-bottom:32px;">
+    <div style="font-size:40px; margin-bottom:8px;">🔒</div>
+    <div style="font-size:20px; font-weight:600; letter-spacing:1px;">勤務管理</div>
+    <div style="font-size:13px; opacity:0.75; margin-top:4px;">Link Side</div>
+  </div>
+  <div style="background:white; border-radius:20px; padding:28px 28px 24px; width:280px; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+    <div style="font-size:13px; font-weight:600; color:#64748b; margin-bottom:10px; text-align:center; letter-spacing:0.5px;">パスワードを入力</div>
+    <input
+      id="pw-input"
+      type="password"
+      inputmode="numeric"
+      maxlength="20"
+      placeholder="••••"
+      onkeydown="if(event.key==='Enter')checkPassword()"
+      style="
+        width:100%; padding:14px; border:1.5px solid #e2e8f0;
+        border-radius:12px; font-size:22px; text-align:center;
+        letter-spacing:6px; outline:none; background:#f8fafc;
+        color:#1e293b; transition:border-color 0.15s;
+      "
+    >
+    <div id="pw-error" style="color:#dc2626; font-size:12px; text-align:center; margin-top:8px; min-height:16px;"></div>
+    <button
+      onclick="checkPassword()"
+      style="
+        width:100%; margin-top:8px; padding:14px;
+        background:linear-gradient(135deg,#2563eb,#1d4ed8);
+        color:white; border:none; border-radius:12px;
+        font-size:16px; font-weight:600; cursor:pointer;
+        letter-spacing:1px;
+      "
+    >ログイン</button>
+  </div>
+</div>
+
+<div id="app" style="display:none;">
+<div class="header">
+  <h1>勤務管理</h1>
+  <p>Link Side / 横田香菜子</p>
+</div>
+
+<!-- ===== 打刻画面 ===== -->
+<div class="screen active" id="screen-clock">
+  <div class="card">
+    <div class="clock-display">
+      <div class="clock-time" id="clock-time">--:--:--</div>
+      <div class="clock-date" id="clock-date">---</div>
+      <div id="today-badge"></div>
+    </div>
+    <div class="action-buttons">
+      <button class="btn-punch btn-checkin" id="btn-checkin" onclick="doCheckIn()">
+        <span class="btn-punch-icon">🟢</span>
+        <span class="btn-punch-label">出勤</span>
+        <span class="btn-punch-sub">CHECK IN</span>
+      </button>
+      <button class="btn-punch btn-checkout" id="btn-checkout" onclick="doCheckOut()">
+        <span class="btn-punch-icon">🔴</span>
+        <span class="btn-punch-label">退勤</span>
+        <span class="btn-punch-sub">CHECK OUT</span>
+      </button>
+    </div>
+    <div class="today-summary">
+      <div class="summary-item">
+        <div class="summary-label">出勤</div>
+        <div class="summary-value" id="today-in">--:--</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">退勤</div>
+        <div class="summary-value" id="today-out">--:--</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">勤務時間</div>
+        <div class="summary-value" id="today-hrs">--</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 記録画面 ===== -->
+<div class="screen" id="screen-records">
+  <div class="month-nav">
+    <button class="month-nav-btn" onclick="changeMonth('records', -1)">‹</button>
+    <span class="month-title" id="records-month-label">---</span>
+    <button class="month-nav-btn" onclick="changeMonth('records', +1)">›</button>
+  </div>
+  <div id="records-total"></div>
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div id="records-body"></div>
+  </div>
+  <div class="export-buttons">
+    <button class="btn-export" onclick="exportCSV()">📊 CSV出力</button>
+    <button class="btn-export" onclick="exportText()">📄 テキスト出力</button>
+  </div>
+</div>
+
+<!-- ===== 請求書画面 ===== -->
+<div class="screen" id="screen-invoice">
+  <div class="month-nav">
+    <button class="month-nav-btn" onclick="changeMonth('invoice', -1)">‹</button>
+    <span class="month-title" id="invoice-month-label">---</span>
+    <button class="month-nav-btn" onclick="changeMonth('invoice', +1)">›</button>
+  </div>
+  <div class="invoice-field">
+    <label>請求番号</label>
+    <input type="text" id="invoice-num" placeholder="20260430-009">
+  </div>
+  <div class="card">
+    <div id="invoice-preview"></div>
+  </div>
+  <button class="btn-pdf" onclick="generatePDF()">📄 請求書PDFを作成</button>
+</div>
+
+<!-- ===== 編集モーダル ===== -->
+<div class="modal-overlay" id="edit-modal" onclick="onModalOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-title">記録を編集</div>
+    <div class="form-group">
+      <label class="form-label">日付</label>
+      <input type="date" class="form-input" id="edit-date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">出勤時間</label>
+      <input type="time" class="form-input" id="edit-in">
+    </div>
+    <div class="form-group">
+      <label class="form-label">退勤時間</label>
+      <input type="time" class="form-input" id="edit-out">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-modal btn-cancel" onclick="closeModal()">キャンセル</button>
+      <button class="btn-modal btn-save" onclick="saveEdit()">保存する</button>
+      <button class="btn-modal btn-delete" onclick="deleteRecord()">この記録を削除</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PDF生成中スピナー ===== -->
+<div class="spinner-overlay" id="spinner">
+  <div class="spinner"></div>
+  <div>PDFを生成中...</div>
+</div>
+
+<!-- ===== ナビゲーション ===== -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-clock" onclick="showScreen('clock')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+    </svg>
+    打刻
+  </button>
+  <button class="nav-btn" id="nav-records" onclick="showScreen('records')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+    記録
+  </button>
+  <button class="nav-btn" id="nav-invoice" onclick="showScreen('invoice')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/>
+    </svg>
+    請求書
+  </button>
+</nav>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const KEY = 'linkside_kintai_v1';
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return { records: [], invoiceCounter: 9 };
+    return JSON.parse(raw);
+  } catch { return { records: [], invoiceCounter: 9 }; }
+}
+
+function save(data) {
+  localStorage.setItem(KEY, JSON.stringify(data));
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+const WEEKDAYS = ['日','月','火','水','木','金','土'];
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+
+function nowHHMM() {
+  const d = new Date();
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function calcHours(ci, co) {
+  if (!ci || !co) return null;
+  const [ih, im] = ci.split(':').map(Number);
+  const [oh, om] = co.split(':').map(Number);
+  const mins = (oh * 60 + om) - (ih * 60 + im);
+  return mins > 0 ? mins / 60 : null;
+}
+
+function fmtHours(h) {
+  if (h === null || h === undefined) return '--';
+  return parseFloat(h.toFixed(2)).toString();
+}
+
+function calcAmt(h) { return Math.floor(h * 1250); }
+
+function lastDayOfMonth(y, m1) {
+  return new Date(y, m1, 0);
+}
+
+function paymentDue(y, m1) {
+  let ny = y, nm = m1 + 1;
+  if (nm > 12) { nm = 1; ny++; }
+  const d = new Date(ny, nm, 0);
+  return `${d.getFullYear()}年${pad(d.getMonth()+1)}月${pad(d.getDate())}日`;
+}
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function yen(n) { return n.toLocaleString('ja-JP'); }
+
+// ============================================================
+// CLOCK
+// ============================================================
+function startClock() {
+  function tick() {
+    const d = new Date();
+    document.getElementById('clock-time').textContent =
+      `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    document.getElementById('clock-date').textContent =
+      `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${WEEKDAYS[d.getDay()]}）`;
+  }
+  tick();
+  setInterval(tick, 1000);
+}
+
+function refreshClockScreen() {
+  const data = load();
+  const rec = data.records.find(r => r.date === todayStr());
+  const badge = document.getElementById('today-badge');
+  const btnIn  = document.getElementById('btn-checkin');
+  const btnOut = document.getElementById('btn-checkout');
+
+  if (!rec) {
+    badge.innerHTML = '<span class="status-badge status-none">未打刻</span>';
+    btnIn.disabled = false;
+    btnOut.disabled = true;
+    document.getElementById('today-in').textContent  = '--:--';
+    document.getElementById('today-out').textContent = '--:--';
+    document.getElementById('today-hrs').textContent = '--';
+  } else if (!rec.checkOut) {
+    badge.innerHTML = '<span class="status-badge status-in">出勤中</span>';
+    btnIn.disabled  = true;
+    btnOut.disabled = false;
+    document.getElementById('today-in').textContent  = rec.checkIn;
+    document.getElementById('today-out').textContent = '--:--';
+    document.getElementById('today-hrs').textContent = '--';
+  } else {
+    const h = calcHours(rec.checkIn, rec.checkOut);
+    badge.innerHTML = '<span class="status-badge status-done">退勤済</span>';
+    btnIn.disabled  = true;
+    btnOut.disabled = true;
+    document.getElementById('today-in').textContent  = rec.checkIn;
+    document.getElementById('today-out').textContent = rec.checkOut;
+    document.getElementById('today-hrs').textContent = fmtHours(h) + 'h';
+  }
+}
+
+function doCheckIn() {
+  const data = load();
+  const ts = todayStr();
+  if (data.records.find(r => r.date === ts)) return;
+  const t = nowHHMM();
+  if (!confirm(`${t} に出勤を記録しますか？`)) return;
+  data.records.push({ id: genId(), date: ts, checkIn: t, checkOut: null });
+  save(data);
+  refreshClockScreen();
+}
+
+function doCheckOut() {
+  const data = load();
+  const ts = todayStr();
+  const rec = data.records.find(r => r.date === ts);
+  if (!rec || rec.checkOut) return;
+  const t = nowHHMM();
+  if (!confirm(`${t} に退勤を記録しますか？`)) return;
+  rec.checkOut = t;
+  save(data);
+  refreshClockScreen();
+}
+
+// ============================================================
+// RECORDS
+// ============================================================
+let rMonth = { y: new Date().getFullYear(), m: new Date().getMonth() + 1 };
+let iMonth = { y: new Date().getFullYear(), m: new Date().getMonth() + 1 };
+
+function changeMonth(screen, delta) {
+  const cur = screen === 'records' ? rMonth : iMonth;
+  cur.m += delta;
+  if (cur.m > 12) { cur.m = 1; cur.y++; }
+  if (cur.m < 1)  { cur.m = 12; cur.y--; }
+  if (screen === 'records') renderRecords();
+  else renderInvoiceScreen();
+}
+
+function monthRecords(y, m) {
+  const data = load();
+  const pfx = `${y}-${pad(m)}`;
+  return data.records
+    .filter(r => r.date.startsWith(pfx))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function billedRecords(y, m) {
+  return monthRecords(y, m).filter(r => r.checkIn && r.checkOut);
+}
+
+function renderRecords() {
+  const { y, m } = rMonth;
+  document.getElementById('records-month-label').textContent = `${y}年${m}月`;
+
+  const recs = monthRecords(y, m);
+  const billed = recs.filter(r => r.checkIn && r.checkOut);
+
+  // Totals card
+  const totalEl = document.getElementById('records-total');
+  if (billed.length > 0) {
+    const subtotal = billed.reduce((s, r) => s + calcAmt(calcHours(r.checkIn, r.checkOut)), 0);
+    const tax = Math.floor(subtotal * 0.1);
+    const totalHrs = billed.reduce((s, r) => s + calcHours(r.checkIn, r.checkOut), 0);
+    totalEl.innerHTML = `
+      <div class="monthly-total">
+        <div class="total-row"><span class="lbl">勤務日数</span><span>${billed.length}日</span></div>
+        <div class="total-row"><span class="lbl">合計時間</span><span>${fmtHours(totalHrs)}時間</span></div>
+        <div class="total-row"><span class="lbl">小計</span><span>${yen(subtotal)}円</span></div>
+        <div class="total-row"><span class="lbl">消費税(10%)</span><span>${yen(tax)}円</span></div>
+        <div class="total-row divider big"><span>請求合計</span><span>¥${yen(subtotal + tax)}</span></div>
+      </div>`;
+  } else {
+    totalEl.innerHTML = '';
+  }
+
+  // Table
+  const body = document.getElementById('records-body');
+  if (recs.length === 0) {
+    body.innerHTML = '<div class="empty"><div class="empty-icon">📋</div>この月の記録はありません</div>';
+    return;
+  }
+
+  const rows = recs.map(r => {
+    const d = new Date(r.date + 'T00:00:00');
+    const label = `${d.getMonth()+1}/${d.getDate()}(${WEEKDAYS[d.getDay()]})`;
+    const h = (r.checkIn && r.checkOut) ? calcHours(r.checkIn, r.checkOut) : null;
+    const hStr = h !== null ? `${fmtHours(h)}h` : (r.checkIn ? '<span class="td-working">出勤中</span>' : '--');
+    return `<tr>
+      <td class="td-date">${label}</td>
+      <td>${r.checkIn || '--'}</td>
+      <td>${r.checkOut || '--'}</td>
+      <td>${hStr}</td>
+      <td><button class="btn-edit" onclick="openEdit('${r.id}')">編集</button></td>
+    </tr>`;
+  }).join('');
+
+  body.innerHTML = `
+    <table class="records-table">
+      <thead><tr>
+        <th style="text-align:left;padding-left:14px">日付</th>
+        <th>出勤</th><th>退勤</th><th>時間</th><th></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// ============================================================
+// EDIT MODAL
+// ============================================================
+let editingId = null;
+
+function openEdit(id) {
+  const data = load();
+  const rec = data.records.find(r => r.id === id);
+  if (!rec) return;
+  editingId = id;
+  document.getElementById('edit-date').value = rec.date;
+  document.getElementById('edit-in').value   = rec.checkIn || '';
+  document.getElementById('edit-out').value  = rec.checkOut || '';
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function closeModal() {
+  editingId = null;
+  document.getElementById('edit-modal').classList.remove('open');
+}
+
+function onModalOverlayClick(e) {
+  if (e.target === e.currentTarget) closeModal();
+}
+
+function saveEdit() {
+  if (!editingId) return;
+  const newDate = document.getElementById('edit-date').value;
+  const newIn   = document.getElementById('edit-in').value;
+  const newOut  = document.getElementById('edit-out').value;
+  if (!newDate || !newIn) { alert('日付と出勤時間は必須です'); return; }
+  const data = load();
+  const dup = data.records.find(r => r.id !== editingId && r.date === newDate);
+  if (dup) { alert('その日付にはすでに記録があります'); return; }
+  const rec = data.records.find(r => r.id === editingId);
+  rec.date = newDate;
+  rec.checkIn = newIn;
+  rec.checkOut = newOut || null;
+  save(data);
+  closeModal();
+  renderRecords();
+  refreshClockScreen();
+}
+
+function deleteRecord() {
+  if (!editingId) return;
+  if (!confirm('この記録を削除しますか？')) return;
+  const data = load();
+  data.records = data.records.filter(r => r.id !== editingId);
+  save(data);
+  closeModal();
+  renderRecords();
+  refreshClockScreen();
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+function dlFile(name, content, mime) {
+  const blob = new Blob(['﻿' + content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportCSV() {
+  const { y, m } = rMonth;
+  const recs = billedRecords(y, m);
+  if (!recs.length) { alert('この月に記録がありません'); return; }
+  let csv = '日付,曜日,出勤,退勤,勤務時間(h),金額(税別)\n';
+  let sub = 0;
+  recs.forEach(r => {
+    const d = new Date(r.date + 'T00:00:00');
+    const h = calcHours(r.checkIn, r.checkOut);
+    const amt = calcAmt(h);
+    sub += amt;
+    csv += `${r.date},${WEEKDAYS[d.getDay()]},${r.checkIn},${r.checkOut},${fmtHours(h)},${amt}\n`;
+  });
+  const tax = Math.floor(sub * 0.1);
+  csv += `\n小計,,,,,${sub}\n消費税(10%),,,,,${tax}\n合計,,,,,${sub + tax}\n`;
+  dlFile(`勤務記録_${y}${pad(m)}.csv`, csv, 'text/csv;charset=utf-8');
+}
+
+function exportText() {
+  const { y, m } = rMonth;
+  const recs = billedRecords(y, m);
+  if (!recs.length) { alert('この月に記録がありません'); return; }
+  let txt = `【勤務記録】${y}年${m}月分\n${'─'.repeat(36)}\n`;
+  let sub = 0;
+  recs.forEach(r => {
+    const d = new Date(r.date + 'T00:00:00');
+    const h = calcHours(r.checkIn, r.checkOut);
+    const amt = calcAmt(h);
+    sub += amt;
+    txt += `${d.getMonth()+1}/${d.getDate()}(${WEEKDAYS[d.getDay()]})  ${r.checkIn}〜${r.checkOut}  ${fmtHours(h)}時間  ${yen(amt)}円\n`;
+  });
+  const tax = Math.floor(sub * 0.1);
+  txt += `${'─'.repeat(36)}\n小計: ${yen(sub)}円\n消費税(10%): ${yen(tax)}円\n合計: ${yen(sub + tax)}円\n`;
+  dlFile(`勤務記録_${y}${pad(m)}.txt`, txt, 'text/plain;charset=utf-8');
+}
+
+// ============================================================
+// INVOICE SCREEN
+// ============================================================
+function renderInvoiceScreen() {
+  const { y, m } = iMonth;
+  document.getElementById('invoice-month-label').textContent = `${y}年${m}月`;
+
+  const data = load();
+  const today = new Date();
+  const autoNum = `${today.getFullYear()}${pad(today.getMonth()+1)}${pad(today.getDate())}-1`;
+  document.getElementById('invoice-num').value = autoNum;
+
+  const recs = billedRecords(y, m);
+  const prev = document.getElementById('invoice-preview');
+  if (!recs.length) {
+    prev.innerHTML = '<div class="empty"><div class="empty-icon">📄</div>この月に記録がありません</div>';
+    return;
+  }
+
+  let sub = 0;
+  let html = '';
+  recs.forEach(r => {
+    const d = new Date(r.date + 'T00:00:00');
+    const h = calcHours(r.checkIn, r.checkOut);
+    const amt = calcAmt(h);
+    sub += amt;
+    html += `<div class="preview-row">
+      <span>${d.getMonth()+1}/${d.getDate()}（${r.checkIn}〜${r.checkOut}）</span>
+      <span>${fmtHours(h)}h × 1,250 = ${yen(amt)}円</span>
+    </div>`;
+  });
+  const tax = Math.floor(sub * 0.1);
+  html += `
+    <div class="preview-row subtotal"><span>小計</span><span>¥${yen(sub)}</span></div>
+    <div class="preview-row"><span>消費税（10%）</span><span>¥${yen(tax)}</span></div>
+    <div class="preview-row grand-total"><span>ご請求合計</span><span>¥${yen(sub + tax)}</span></div>`;
+  prev.innerHTML = html;
+}
+
+// ============================================================
+// PDF GENERATION
+// ============================================================
+function generatePDF() {
+  const { y, m } = iMonth;
+  const recs = billedRecords(y, m);
+  if (!recs.length) { alert('この月に記録がありません'); return; }
+
+  const invNum  = document.getElementById('invoice-num').value.trim();
+  const now     = new Date();
+  const invDate = `${now.getFullYear()}年${pad(now.getMonth()+1)}月${pad(now.getDate())}日`;
+  const dueDate = paymentDue(now.getFullYear(), now.getMonth() + 1);
+
+  let sub = 0;
+  const rows = recs.map(r => {
+    const d = new Date(r.date + 'T00:00:00');
+    const h = calcHours(r.checkIn, r.checkOut);
+    const amt = calcAmt(h);
+    sub += amt;
+    return { label: `${d.getMonth()+1}/${d.getDate()}（${r.checkIn}〜${r.checkOut}）`, h, amt };
+  });
+  const tax   = Math.floor(sub * 0.1);
+  const total = sub + tax;
+
+  // Fill table rows to at least 10 rows
+  const MIN_ROWS = 10;
+  let dataRows = rows.map(r => `
+    <tr>
+      <td style="border:1px solid #bbb;padding:7px 10px;font-size:12.5px;">${r.label}</td>
+      <td style="border:1px solid #bbb;padding:7px 6px;text-align:center;font-size:12.5px;">${fmtHours(r.h)} 時間</td>
+      <td style="border:1px solid #bbb;padding:7px 6px;text-align:center;font-size:12.5px;">1,250</td>
+      <td style="border:1px solid #bbb;padding:7px 8px;text-align:right;font-size:12.5px;">${yen(r.amt)}</td>
+    </tr>`).join('');
+  for (let i = rows.length; i < MIN_ROWS; i++) {
+    dataRows += `<tr>
+      <td style="border:1px solid #bbb;padding:7px 10px;height:31px;"></td>
+      <td style="border:1px solid #bbb;"></td>
+      <td style="border:1px solid #bbb;"></td>
+      <td style="border:1px solid #bbb;"></td>
+    </tr>`;
+  }
+
+  const html = `
+<div style="font-family:'Hiragino Sans','Yu Gothic','Meiryo',sans-serif;width:720px;padding:36px 48px;background:#fff;color:#000;-webkit-print-color-adjust:exact;">
+
+  <div style="text-align:right;font-size:12px;color:#333;margin-bottom:2px;">${invDate}</div>
+  <div style="text-align:right;font-size:12px;color:#333;margin-bottom:18px;">請求番号: ${invNum}</div>
+
+  <h1 style="text-align:center;font-size:30px;font-weight:500;letter-spacing:8px;margin-bottom:22px;">請求書</h1>
+
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;">
+    <div>
+      <div style="font-size:22px;font-weight:500;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:10px;display:inline-block;">株式会社楠比　御中</div>
+      <div style="font-size:13px;margin-bottom:5px;">代表取締役　川島 沙織様</div>
+      <div style="font-size:13px;margin-top:14px;margin-bottom:5px;">件名：業務委託費（${y}年${m}月分）</div>
+      <div style="font-size:13px;margin-bottom:16px;">下記のとおりご請求申し上げます。</div>
+      <div style="display:inline-flex;align-items:baseline;gap:16px;margin-bottom:6px;border-bottom:1.5px solid #000;padding-bottom:3px;">
+        <span style="font-size:14px;font-weight:500;">ご請求金額</span>
+        <span style="font-size:24px;font-weight:500;">¥ ${yen(total)} -</span>
+      </div>
+      <div style="font-size:12.5px;color:#333;">お支払い期限：${dueDate}</div>
+    </div>
+    <div style="text-align:right;font-size:12px;line-height:1.9;color:#222;">
+      <div style="font-size:15px;font-weight:500;margin-bottom:2px;">横田香菜子</div>
+      <div>Link Side</div>
+      <div style="margin-top:4px;">〒2110002</div>
+      <div>神奈川県川崎市中原区上丸子山王町</div>
+      <div>2-1345-1　ドム多摩川303</div>
+      <div style="margin-top:4px;">TEL: 090-4713-9990</div>
+      <div>noix.de.coco.9990@gmail.com</div>
+    </div>
+  </div>
+
+  <table style="width:100%;border-collapse:collapse;">
+    <thead>
+      <tr>
+        <th style="background:#ebebeb;border:1px solid #bbb;padding:8px 10px;text-align:center;font-size:13px;width:56%;">品番・品名</th>
+        <th style="background:#ebebeb;border:1px solid #bbb;padding:8px 6px;text-align:center;font-size:13px;width:16%;">数量</th>
+        <th style="background:#ebebeb;border:1px solid #bbb;padding:8px 6px;text-align:center;font-size:13px;width:14%;">単価</th>
+        <th style="background:#ebebeb;border:1px solid #bbb;padding:8px 8px;text-align:center;font-size:13px;width:14%;">金額</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${dataRows}
+      <tr>
+        <td colspan="3" style="border:1px solid #bbb;padding:7px 10px;text-align:right;font-size:13px;">小計</td>
+        <td style="border:1px solid #bbb;padding:7px 8px;text-align:right;font-size:13px;">${yen(sub)}</td>
+      </tr>
+      <tr>
+        <td colspan="3" style="border:1px solid #bbb;padding:7px 10px;text-align:right;font-size:13px;">消費税 (10%)</td>
+        <td style="border:1px solid #bbb;padding:7px 8px;text-align:right;font-size:13px;">${yen(tax)}</td>
+      </tr>
+      <tr>
+        <td colspan="3" style="border:1px solid #bbb;padding:8px 10px;text-align:right;font-size:13px;font-weight:500;">合計</td>
+        <td style="border:1px solid #bbb;padding:8px 8px;text-align:right;font-size:13px;font-weight:500;">${yen(total)}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="margin-top:20px;font-size:12px;color:#333;">
+    恐れ入りますがお振込手数料はご負担いただきますようお願い申し上げます。
+  </div>
+  <div style="margin-top:8px;font-size:12px;color:#333;line-height:1.8;">
+    <span style="font-weight:500;">お振込先：</span><br>
+    PayPay銀行（0033）　ビジネス営業部支店（005）普通 1139773　リンクサイド ヨコタカナコ
+  </div>
+</div>`;
+
+  document.getElementById('spinner').classList.add('open');
+
+  const opt = {
+    margin: 0,
+    filename: `請求書_${y}${pad(m)}_株式会社楠比様.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, logging: false },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+
+  html2pdf().set(opt).from(html, 'string').save().then(() => {
+    document.getElementById('spinner').classList.remove('open');
+  }).catch(err => {
+    document.getElementById('spinner').classList.remove('open');
+    alert('PDF生成に失敗しました: ' + err.message);
+  });
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'records') renderRecords();
+  if (name === 'invoice') renderInvoiceScreen();
+}
+
+// ============================================================
+// PASSWORD
+// ============================================================
+const PW = '2151';
+
+function checkPassword() {
+  const input = document.getElementById('pw-input');
+  const err   = document.getElementById('pw-error');
+  if (input.value === PW) {
+    sessionStorage.setItem('kintai_auth', '1');
+    document.getElementById('lock-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    startClock();
+    refreshClockScreen();
+  } else {
+    err.textContent = 'パスワードが違います';
+    input.value = '';
+    input.focus();
+    input.style.borderColor = '#dc2626';
+    setTimeout(() => {
+      err.textContent = '';
+      input.style.borderColor = '#e2e8f0';
+    }, 2000);
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  if (sessionStorage.getItem('kintai_auth') === '1') {
+    document.getElementById('lock-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    startClock();
+    refreshClockScreen();
+  } else {
+    setTimeout(() => document.getElementById('pw-input').focus(), 100);
+  }
+});
+</script>
+</div><!-- /#app -->
+</body>
+</html>
